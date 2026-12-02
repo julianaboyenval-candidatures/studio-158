@@ -12,7 +12,7 @@ Les secrets (STUDIO_BOT_EMAIL, STUDIO_BOT_PASSWORD) sont dans l'environnement : 
 ```bash
 mkdir -p /tmp/s158 && cd /tmp/s158
 B=https://raw.githubusercontent.com/julianaboyenval-candidatures/studio-158/main/bot
-for f in studio.py retouche.py voix-marque.md prestations.md; do curl -fsSL "$B/$f" -o "$f"; done
+for f in studio.py retouche.py voix-marque.md prestations.md; do curl -fsSL "$B/$f?v=$(date +%s)" -o "$f"; done   # ?v= : évite une copie en cache périmée
 python3.13 -c "import PIL" || pip install -q pillow   # toujours python3.13 : le python3 du système a un Pillow cassé
 python3.13 studio.py check          # doit afficher « ok »
 python3.13 studio.py dump > etat.json
