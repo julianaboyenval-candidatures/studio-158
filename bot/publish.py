@@ -61,8 +61,10 @@ def compte():
     Accepte un jeton de Page (recommandé) ou un jeton utilisateur : dans ce cas, on récupère
     à la volée le jeton de la Page Studio 158 via me/accounts.
     """
-    page = graph("GET", "me", fields="id,name,instagram_business_account{id,username}")
-    if not page.get("instagram_business_account") and page.get("id") != PAGE_ID:
+    moi = graph("GET", "me", fields="id,name")  # champs valables pour une Page comme pour un utilisateur
+    if moi.get("id") == PAGE_ID:
+        page = graph("GET", PAGE_ID, fields="id,name,instagram_business_account{id,username}")
+    else:
         comptes = graph("GET", "me/accounts", fields="id,name,access_token,instagram_business_account{id,username}").get("data", [])
         page = next((p for p in comptes if p.get("id") == PAGE_ID), None)
         if not page:
