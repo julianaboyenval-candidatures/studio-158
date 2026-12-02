@@ -52,9 +52,22 @@ def graph(method, path, **params):
         raise RuntimeError("Meta : " + msg) from None
 
 
+PAGE_ID = "764611113408724"  # Page Facebook Studio 158 (identifiant public, pas un secret)
+
+
 def compte():
-    """Page Facebook et compte Instagram reliés au jeton."""
+    """Page Facebook et compte Instagram reliés au jeton.
+
+    Accepte un jeton de Page (recommandé) ou un jeton utilisateur : dans ce cas, on récupère
+    à la volée le jeton de la Page Studio 158 via me/accounts.
+    """
     page = graph("GET", "me", fields="id,name,instagram_business_account{id,username}")
+    if not page.get("instagram_business_account") and page.get("id") != PAGE_ID:
+        comptes = graph("GET", "me/accounts", fields="id,name,access_token,instagram_business_account{id,username}").get("data", [])
+        page = next((p for p in comptes if p.get("id") == PAGE_ID), None)
+        if not page:
+            raise RuntimeError("Ce jeton n'a pas accès à la Page Studio 158.")
+        os.environ["STUDIO_META_PAGE_TOKEN"] = page["access_token"]  # la suite utilise le jeton de la Page
     ig = page.get("instagram_business_account") or {}
     if not ig.get("id"):
         raise RuntimeError("Aucun compte Instagram professionnel n'est relié à cette Page Facebook.")
