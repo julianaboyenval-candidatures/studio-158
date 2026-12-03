@@ -52,6 +52,8 @@ img { max-width: 100%; display: block; }
 header.top { padding: 18px 0 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 header.top h1 { margin: 0; font: 28px/1.1 "DM Serif Display", Georgia, serif; letter-spacing: .2px; }
 header.top h1 small { display: block; font: 700 12px/1.4 Nunito, sans-serif; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; margin-top: 4px; }
+[data-role="maman"] nav.tabs [data-tab="valider"], [data-role="maman"] nav.tabs [data-tab="reglages"] { display: none; }
+.by { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--soft); color: var(--soft-ink); margin-left: 4px; }
 .topr { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .drive { display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 800; font-size: 13px; padding: 8px 12px; border-radius: 99px; white-space: nowrap; }
 .sync { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -122,7 +124,8 @@ textarea.inp { min-height: 96px; resize: vertical; line-height: 1.45; }
 .item { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; margin-bottom: 8px; cursor: pointer; width: 100%; text-align: left; }
 .item .th { width: 52px; height: 65px; border-radius: 9px; background: var(--soft); flex: none; overflow: hidden; display: grid; place-items: center; font-size: 22px; }
 .item .th img { width: 100%; height: 100%; object-fit: cover; }
-.item .tx { flex: 1; min-width: 0; }
+.item .tx { flex: 1; min-width: 0; display: block; }
+.item .t1, .item .t2 { display: block; }
 .item .t1 { font-weight: 800; }
 .item .t2 { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--soft); color: var(--soft-ink); font-size: 13.5px; font-weight: 700; margin-bottom: 8px; }
@@ -137,7 +140,8 @@ textarea.inp { min-height: 96px; resize: vertical; line-height: 1.45; }
 .li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .li:last-child { border-bottom: 0; }
 .li .e { font-size: 20px; width: 26px; text-align: center; flex: none; }
-.li .tx { flex: 1; min-width: 0; }
+.li .tx { flex: 1; min-width: 0; display: block; }
+.li .t1, .li .t2 { display: block; }
 .li .t1 { font-weight: 800; }
 .li .t2 { font-size: 13px; color: var(--muted); }
 .x { border: 0; background: none; color: var(--muted); font-size: 18px; padding: 2px 6px; cursor: pointer; }
@@ -199,6 +203,7 @@ const STATUS = {
 const QUICK = ["Légende plus courte", "Plus chaleureux", "Moins d'emojis", "Ajouter un appel à réserver", "Recadrer plus serré", "Photo plus lumineuse", "Prendre une autre photo"];
 let db = null;
 
+const isMaman = () => S.role === "maman";
 const settings = () => Object.assign({}, DEFAULT_SETTINGS, S.meta.settings || {});
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (sel, el) => (el || document).querySelector(sel);
@@ -293,7 +298,17 @@ function photo(p, cls) {
   return p.image ? `<img src="${esc(p.image)}" alt="Photo du post${p.theme ? " : " + esc(p.theme) : ""}" loading="lazy">` : `<div class="${cls || "none"}">${TYPES[p.type] ? TYPES[p.type].e : "📷"} Photo en préparation</div>`;
 }
 
+function postCardMaman(p) {
+  const T = TYPES[p.type];
+  const lab = p.status === "publie" ? "Publié" : p.status === "valide" ? "Programmé" : "En préparation";
+  return `<article class="post" data-id="${esc(p.id)}"><div class="ph">${photo(p)}
+    <div class="chips">${T ? `<span class="chip">${T.e} ${T.n}</span>` : ""}<span class="chip">${lab}</span></div></div>
+    <div class="bd"><div class="when"><span class="d">🗓️ ${esc(fWhen(p))}</span></div>
+    <p class="caption">${esc(p.caption || "Texte en préparation…")}</p>
+    ${p.status === "publie" && p.permalink ? `<div class="note soft"><a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a></div>` : ""}</div></article>`;
+}
 function postCard(p, full) {
+  if (isMaman()) return postCardMaman(p);
   const ed = S.editing[p.id] || {};
   const v = (f, dflt) => ed.vals && ed.vals[f] != null ? ed.vals[f] : dflt;
   const T = TYPES[p.type];
@@ -371,7 +386,7 @@ function viewPlanning() {
   const evs = upcomingEvents(70);
   const lastPost = posts.length ? parse(posts[posts.length - 1].date) : t;
   const weeks = Math.max(4, Math.ceil((lastPost - start) / 864e5 / 7) + 1);
-  let h = `<p class="sub">Tout ce qui est prévu, semaine par semaine. Touche un post pour le voir en grand ou changer sa date.</p>`;
+  let h = isMaman() ? `<div class="card"><b>Coucou ! 💅</b><br><span class="sub" style="margin:0">Voici les prochains posts prévus sur Instagram et Facebook. Touche un post pour le voir en grand. Pour envoyer des photos : bouton « Ajouter des photos » en haut. Une idée ? Onglet 💡 Idées.</span></div>` : `<p class="sub">Tout ce qui est prévu, semaine par semaine. Touche un post pour le voir en grand ou changer sa date.</p>`;
   for (let w = 0; w < weeks; w++) {
     const a = addDays(start, 7 * w), b = addDays(a, 6), A = iso(a), B = iso(b);
     const ps = posts.filter(p => p.date >= A && p.date <= B);
@@ -395,34 +410,35 @@ function item(p) {
   return `<button class="item" data-open="${esc(p.id)}">
     <span class="th">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : (T ? T.e : "📷")}</span>
     <span class="tx"><span class="t1">${esc(fWhen(p))}</span><span class="t2">${esc((p.caption || "").split("\n")[0] || "Légende en préparation")}</span></span>
-    <span class="pill ${esc(p.status)}">${esc(STATUS[p.status] || p.status)}</span>
+    <span class="pill ${esc(isMaman() && !["valide", "publie"].includes(p.status) ? "a_retravailler" : p.status)}">${esc(isMaman() ? (p.status === "publie" ? "Publié" : p.status === "valide" ? "Programmé" : "En préparation") : (STATUS[p.status] || p.status))}</span>
   </button>`;
 }
 
 function viewIdees() {
   const ideas = Object.entries(S.ideas).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => (a.done - b.done) || (a.date || "9999").localeCompare(b.date || "9999"));
   const ed = S.editing.__idea || {};
-  let h = `<h2 class="sec">Tes idées</h2><p class="sub">Une promo, un changement de tarif, un thème à ne pas rater… Claude les prend en compte dans ses propositions.</p>`;
+  let h = isMaman() ? `<h2 class="sec">Tes idées</h2><p class="sub">Une nouveauté, une promo, une nouvelle couleur reçue, le salon fermé quelques jours… Écris-le ici : Juliana et Claude s'en servent pour préparer les posts.</p>` : `<h2 class="sec">Tes idées</h2><p class="sub">Une promo, un changement de tarif, un thème à ne pas rater… Claude les prend en compte dans ses propositions (y compris celles de ta maman).</p>`;
   h += `<div class="card"><form id="ideaform" class="list" style="gap:10px">
-    <label class="f">L'idée<textarea class="inp" name="text" rows="2" placeholder="Ex. : rappeler les cartes cadeaux pour Noël" required>${esc(ed.text || "")}</textarea></label>
+    <label class="f">L'idée<textarea class="inp" name="text" rows="2" placeholder="${isMaman() ? "Ex. : j'ai reçu des nouvelles couleurs pailletées" : "Ex. : rappeler les cartes cadeaux pour Noël"}" required>${esc(ed.text || "")}</textarea></label>
     <div class="row"><label class="f">Pour quand ? (facultatif)<input class="inp" type="date" name="date" value="${esc(ed.date || "")}"></label>
     <label class="f">Type<select class="inp" name="type"><option value="">Peu importe</option><option value="ongles">💅 Ongles</option><option value="cils">👁️ Cils</option><option value="pieds">🦶 Pieds</option></select></label></div>
     <button class="btn primary" type="submit">+ Ajouter l'idée</button></form></div>`;
   if (ideas.length) {
     h += `<div class="card"><div class="list">${ideas.map(x => `<div class="li"${x.done ? ' style="opacity:.55"' : ""}><span class="e">${x.done ? "✔️" : "💡"}</span>
-      <span class="tx"><span class="t1">${esc(x.text)}</span><span class="t2">${x.date ? esc(fDay(x.date)) : "Quand ça tombe bien"}${x.type && TYPES[x.type] ? " · " + TYPES[x.type].n : ""}${x.done ? " · utilisée" : ""}</span></span>
-      <button class="x" data-del-idea="${esc(x.id)}" aria-label="Supprimer l'idée">✕</button></div>`).join("")}</div></div>`;
+      <span class="tx"><span class="t1">${esc(x.text)}</span><span class="t2">${x.date ? esc(fDay(x.date)) : "Quand ça tombe bien"}${x.type && TYPES[x.type] ? " · " + TYPES[x.type].n : ""}${x.done ? " · utilisée" : ""}${x.by === "maman" && !isMaman() ? ' <span class="by">💬 de Maman</span>' : ""}</span></span>
+      ${!isMaman() || x.by === "maman" ? `<button class="x" data-del-idea="${esc(x.id)}" aria-label="Supprimer l'idée">✕</button>` : ""}</div>`).join("")}</div></div>`;
   }
   const evs = upcomingEvents(150);
   h += `<h2 class="sec">À venir</h2><p class="sub">Les fêtes et saisons que Claude anticipe tout seul, avec des photos des dossiers correspondants du Drive.</p>`;
   h += `<div class="card"><div class="list">${evs.map(e => `<div class="li"><span class="e">${e.e}</span><span class="tx"><span class="t1">${esc(e.n)}</span>
     <span class="t2">${e.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · posts dès le ${fShort(iso(addDays(e.d, -e.lead)))}</span></span></div>`).join("")}</div></div>`;
+  if (isMaman()) h += `<button class="btn ghost" data-act="logout" style="width:100%;margin:16px 0 20px">Me déconnecter</button>`;
   return h;
 }
 
 function viewPublies() {
   const pub = postList().filter(p => p.status === "publie").sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
-  const ref = postList().filter(p => p.status === "refuse").sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 10);
+  const ref = isMaman() ? [] : postList().filter(p => p.status === "refuse").sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 10);
   let h = `<h2 class="sec">Publiés</h2>`;
   h += pub.length ? pub.map(item).join("") : `<div class="empty"><div class="big">📸</div>Aucun post publié par le système pour l'instant.</div>`;
   if (ref.length) h += `<h2 class="sec">Refusés récemment</h2><p class="sub">Gardés pour que Claude apprenne ce que tu n'aimes pas.</p>` + ref.map(item).join("");
@@ -547,13 +563,19 @@ document.addEventListener("submit", ev => {
   if (!text) return;
   const id = "i" + Date.now().toString(36);
   S.editing.__idea = {};
-  save("ideas", id, { text, date: fd.get("date") || null, type: fd.get("type") || null, done: false, createdAt: new Date().toISOString() }, "Idée ajoutée 💡");
+  save("ideas", id, { text, date: fd.get("date") || null, type: fd.get("type") || null, done: false, by: S.role || "owner", createdAt: new Date().toISOString() }, isMaman() ? "Merci ! Idée envoyée 💡" : "Idée ajoutée 💡");
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && S.open) { S.open = null; renderSheet(); } });
 
 /* ---------- Démarrage ---------- */
 (async function start() {
   try { db = await StudioBackend.ready(); } catch (e) { $("#view").innerHTML = `<div class="empty">Impossible de se connecter.</div>`; return; }
+  S.role = (await StudioBackend.role()) || "owner";
+  if (isMaman()) {
+    document.documentElement.dataset.role = "maman";
+    S.tab = "planning";
+    $("header.top h1 small").textContent = "Espace Maman 💅";
+  }
   ["posts", "ideas", "meta"].forEach(col => db.collection(col).onSnapshot(snap => {
     const o = {}; snap.docs.forEach(d => { o[d.id] = d.data(); });
     S[col] = o; S.loaded.add(col); S.offline = false;

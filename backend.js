@@ -133,7 +133,18 @@
 
   window.StudioBackend = {
     async ready() { if (!session) await showLogin(); return db; },
-    logout() { lsSet(null); session = null; location.reload(); }
+    async role() {
+      try {
+        const res = await api("/rest/v1/studio_members?select=role&user_id=eq." + encodeURIComponent(session.user_id), { method: "GET" });
+        const rows = await res.json();
+        const r = rows[0] && rows[0].role;
+        if (r) try { localStorage.setItem("studio.role", r); } catch (e) { /* stockage indisponible */ }
+        return r || null;
+      } catch (e) {
+        try { return localStorage.getItem("studio.role"); } catch (x) { return null; }
+      }
+    },
+    logout() { lsSet(null); session = null; try { localStorage.removeItem("studio.role"); } catch (e) { /* rien */ } location.reload(); }
   };
 
   if ("serviceWorker" in navigator) addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => { /* l'appli marche quand même en ligne */ }); });
