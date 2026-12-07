@@ -47,6 +47,13 @@ récentes d'abord (modifiedTime). Pour chacune :
 3. Enregistre : `python3.13 studio.py put photos <id_drive> fiche.json` avec
    `{driveId, nom, type, theme, annee, qualite, description, prisLe, ajouteLe, utiliseeDans: null}`.
 
+**Une photo qui ne s'ouvre pas ne bloque jamais les autres.** Traite les photos **une par une** : si l'une échoue
+(aperçu vide ET téléchargement refusé, par exemple « over Google's 10 MB limit »), enregistre-la quand même dans le
+catalogue avec `{driveId, nom, qualite: -1, erreur: "trop lourde (> 10 Mo)" ou la raison, ajouteLe}` pour ne plus la
+retenter, puis **passe à la suivante**. Ne conclus jamais que « toutes les photos » sont illisibles à partir d'un seul
+échec : seule la taille de chaque fichier (`fileSize` > 10 485 760 octets) dit s'il est trop lourd. Tu peux d'ailleurs
+écarter d'avance les fichiers de plus de 10 Mo grâce à `fileSize`. Garde la liste des photos écartées pour le mail.
+
 ### Télécharger une photo complète (pour un post)
 Utilise `download_file_content`. Le contenu revient en base64 : s'il est enregistré dans un fichier de résultat
 d'outil, décode ce fichier avec python (`base64.b64decode`) vers `/tmp/s158/src/<id>.jpg` ; ne recopie jamais le
@@ -67,8 +74,13 @@ Pour chaque post `status: "a_retravailler"` :
 « Semaine suivante » = du **lundi prochain** au dimanche qui suit.
 - **Le lundi** : crée un post pour chaque créneau (`meta.settings.slots`) de la semaine suivante qui n'a pas déjà
   un post (statut autre que `refuse`).
-- **Les autres jours** : fais la même chose seulement pour les créneaux de la semaine suivante dont le post a été
-  refusé (il faut le remplacer) ou qui sont vides.
+- **Les autres jours** : fais la même chose pour les créneaux de la semaine suivante qui sont **vides** ou dont le
+  post a été refusé (il faut le remplacer). Ainsi, si le lundi a échoué, le passage suivant rattrape tout seul.
+- **Le mercredi (vérification)** : regarde si chaque créneau de la semaine suivante a un post (statut autre que
+  `refuse`). S'il en manque, propose-les maintenant (comme le lundi), puis indique dans le mail que ce sont des
+  **propositions de rattrapage** (objet : `Studio 158 · rattrapage : N posts à valider`). Si tu ne peux toujours pas
+  les proposer (pas de photo utilisable, erreur Supabase…), envoie le mail `Studio 158 · semaine prochaine vide`
+  qui dit quels créneaux sont vides et pourquoi, et ce qu'il faut faire (ex. déposer de nouvelles photos).
 - Si le message de lancement dit `MODE TEST`, ne crée qu'un seul post.
 
 Choix de la photo, dans l'ordre :
@@ -106,7 +118,10 @@ donnée dans le message de lancement (c'est la personne elle-même) :
   légende ; puis le lien https://julianaboyenval-candidatures.github.io/studio-158/ ;
 - si le stock de photos non utilisées de qualité ≥ 3 est inférieur à 6, ajoute une ligne : « Il reste N photos
   d'avance : pense à demander de nouvelles photos à ta maman (dossier À déposer). »
-Pas de mail si rien n'est à valider. En `MODE TEST`, envoie quand même le mail mais avec `[TEST]` au début de l'objet.
+- si des photos ont été écartées (trop lourdes ou illisibles), ajoute une ligne avec leur nom : « Ces photos sont
+  trop lourdes pour le robot (plus de 10 Mo) : …. Tu peux les redéposer en taille réduite. »
+Pas de mail si rien n'est à valider, **sauf** : le mercredi s'il manque encore des posts pour la semaine suivante
+(voir étape 3), et s'il y a eu une erreur bloquante (étape 5). En `MODE TEST`, envoie quand même le mail mais avec `[TEST]` au début de l'objet.
 
 ## 5. Rapport final
 
