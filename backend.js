@@ -133,6 +133,10 @@
 
   window.StudioBackend = {
     async ready() { if (!session) await showLogin(); return db; },
+    /* Dépose une photo (déjà allégée) dans le bucket, sous depot/ : le robot la catalogue le soir. */
+    async uploadPhoto(path, blob) {
+      await api("/storage/v1/object/studio158/" + path, { method: "POST", headers: { "Content-Type": "image/jpeg", "x-upsert": "false" }, body: blob });
+    },
     async role() {
       try {
         const res = await api("/rest/v1/studio_members?select=role&user_id=eq." + encodeURIComponent(session.user_id), { method: "GET" });
