@@ -47,6 +47,15 @@ récentes d'abord (modifiedTime). Pour chacune :
 3. Enregistre : `python3.13 studio.py put photos <id_drive> fiche.json` avec
    `{driveId, nom, type, theme, annee, qualite, description, prisLe, ajouteLe, utiliseeDans: null}`.
 
+### Photos envoyées depuis la page
+Les photos envoyées avec le bouton « Ajouter des photos » de la page arrivent dans le stockage Supabase, pas sur le
+Drive. Liste-les avec `python3.13 studio.py depot` (JSON : `path`, `url`, `size`, `created_at`). Celles dont la fiche
+`photos/<id>` n'existe pas encore, avec `id` = `sb-` + le nom du fichier sans `depot/` ni `.jpg`, sont à cataloguer
+comme les autres (même limite de 15 par passage, au total avec le Drive). Pour les regarder, télécharge-les :
+`curl -fsSL "<url>" -o /tmp/s158/src/<id>.jpg` (elles font moins de 3 Mo). Dans la fiche, remplace `driveId` par
+`storagePath: <path>` et `url: <url>` ; `annee` et `prisLe` = `created_at`. Pour un post, cette photo se retouche
+pareil (`retouche.py` sur le fichier téléchargé) et `photoId` = l'id `sb-…`. Ne supprime jamais ces fichiers.
+
 **Une photo qui ne s'ouvre pas ne bloque jamais les autres.** Traite les photos **une par une** : si l'une échoue
 (aperçu vide ET téléchargement refusé, par exemple « over Google's 10 MB limit »), enregistre-la quand même dans le
 catalogue avec `{driveId, nom, qualite: -1, erreur: "trop lourde (> 10 Mo)" ou la raison, ajouteLe}` pour ne plus la
@@ -94,7 +103,7 @@ qualité 4 ou plus de préférence, **jamais une photo déjà utilisée** (`util
 dans la même semaine. Une photo d'une année passée est permise : n'écris rien qui la date.
 
 Pour chaque post :
-1. Télécharge la photo, regarde-la, puis retouche :
+1. Télécharge la photo (Drive, ou `curl` de son `url` si elle vient de la page), regarde-la, puis retouche :
    `python3.13 retouche.py source.jpg <id>.jpg --centre X Y --zoom Z` (centre = milieu du sujet, ongles ou yeux, en
    fraction de l'image ; zoom entre 1.0 et 1.5 pour cadrer serré sans couper de doigt). **Regarde le résultat** ;
    recommence si le cadrage coupe le sujet.
@@ -117,7 +126,7 @@ donnée dans le message de lancement (c'est la personne elle-même) :
 - corps court en français, tutoiement : pour chaque post, le jour et l'heure, le type, la première ligne de la
   légende ; puis le lien https://julianaboyenval-candidatures.github.io/studio-158/ ;
 - si le stock de photos non utilisées de qualité ≥ 3 est inférieur à 6, ajoute une ligne : « Il reste N photos
-  d'avance : pense à demander de nouvelles photos à ta maman (dossier À déposer). »
+  d'avance : pense à demander de nouvelles photos à ta maman (bouton « Ajouter des photos » de la page). »
 - si des photos ont été écartées (trop lourdes ou illisibles), ajoute une ligne avec leur nom : « Ces photos sont
   trop lourdes pour le robot (plus de 10 Mo) : …. Tu peux les redéposer en taille réduite. »
 Pas de mail si rien n'est à valider, **sauf** : le mercredi s'il manque encore des posts pour la semaine suivante

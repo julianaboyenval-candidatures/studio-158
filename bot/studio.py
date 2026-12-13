@@ -7,6 +7,7 @@ Commandes :
   studio.py dump                       → JSON {posts:{id:data}, ideas:{...}, meta:{...}} sur la sortie
   studio.py get <col> <id>             → le document
   studio.py put <col> <id> <fichier.json>   → crée ou remplace le document
+  studio.py depot                          → photos envoyées depuis la page (bucket, dossier depot/), en JSON
   studio.py upload <photo.jpg> <nom.jpg>    → dépose dans le bucket public, affiche l'URL publique
   studio.py check                      → vérifie la connexion (affiche « ok »)
 """
@@ -72,6 +73,18 @@ def main(argv):
         req("POST", "/rest/v1/studio_docs?on_conflict=col,id", {"col": argv[1], "id": argv[2], "data": data},
             token=tok, headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
         print("ok", argv[1], argv[2])
+    elif cmd == "depot":
+        out, off = [], 0
+        while True:
+            page = req("POST", f"/storage/v1/object/list/{BUCKET}", {"prefix": "depot/", "limit": 1000, "offset": off,
+                       "sortBy": {"column": "created_at", "order": "desc"}}, token=tok)
+            out += [{"path": "depot/" + o["name"], "url": f"{URL}/storage/v1/object/public/{BUCKET}/depot/{o['name']}",
+                     "size": (o.get("metadata") or {}).get("size"), "created_at": o.get("created_at")}
+                    for o in page if o.get("id")]
+            if len(page) < 1000:
+                break
+            off += 1000
+        print(json.dumps(out, ensure_ascii=False, indent=1))
     elif cmd == "upload":
         blob = open(argv[1], "rb").read()
         req("POST", f"/storage/v1/object/{BUCKET}/{argv[2]}", blob, token=tok, raw=True,
